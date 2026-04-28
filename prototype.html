@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CareConnect — Community Problem Reporting</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          "surface": "#fcf8fa",
+          "surface-dim": "#dcd9db",
+          "surface-bright": "#fcf8fa",
+          "surface-container-lowest": "#ffffff",
+          "surface-container-low": "#f6f3f5",
+          "surface-container": "#f0edef",
+          "surface-container-high": "#eae7e9",
+          "surface-container-highest": "#e4e2e4",
+          "on-surface": "#1b1b1d",
+          "on-surface-variant": "#45464d",
+          "inverse-surface": "#303032",
+          "inverse-on-surface": "#f3f0f2",
+          "outline": "#76777d",
+          "outline-variant": "#c6c6cd",
+          "surface-tint": "#565e74",
+          "primary": "#000000",
+          "on-primary": "#ffffff",
+          "primary-container": "#131b2e",
+          "on-primary-container": "#7c839b",
+          "inverse-primary": "#bec6e0",
+          "secondary": "#006a61",
+          "on-secondary": "#ffffff",
+          "secondary-container": "#86f2e4",
+          "on-secondary-container": "#006f66",
+          "tertiary": "#000000",
+          "on-tertiary": "#ffffff",
+          "tertiary-container": "#191c1e",
+          "on-tertiary-container": "#818486",
+          "error": "#ba1a1a",
+          "on-error": "#ffffff",
+          "error-container": "#ffdad6",
+          "on-error-container": "#93000a",
+          "primary-fixed": "#dae2fd",
+          "primary-fixed-dim": "#bec6e0",
+          "on-primary-fixed": "#131b2e",
+          "on-primary-fixed-variant": "#3f465c",
+          "secondary-fixed": "#89f5e7",
+          "secondary-fixed-dim": "#6bd8cb",
+          "on-secondary-fixed": "#00201d",
+          "on-secondary-fixed-variant": "#005049",
+          "background": "#fcf8fa",
+          "on-background": "#1b1b1d",
+          "surface-variant": "#e4e2e4",
+        },
+        borderRadius: {
+          "DEFAULT": "0.5rem",
+          "lg": "1rem",
+          "xl": "1.5rem",
+          "full": "9999px"
+        },
+        spacing: {
+          "xs": "4px",
+          "sm": "8px",
+          "base": "8px",
+          "md": "16px",
+          "lg": "24px",
+          "xl": "40px",
+          "gutter": "16px",
+          "margin-mobile": "16px",
+          "margin-desktop": "32px",
+        },
+        fontFamily: {
+          sans: ["Public Sans", "sans-serif"],
+        }
+      }
+    }
+  }
+</script>
+<style>
+  * { font-family: 'Public Sans', sans-serif; }
+  .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  .fill-icon { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+  body { background-color: #fcf8fa; min-height: 100dvh; }
+
+  /* Screen transitions */
+  .screen { display: none; animation: fadeIn 0.2s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Map screen is flex */
+  #screen-map.active { display: flex; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-thumb { background: #c6c6cd; border-radius: 4px; }
+
+  /* Card hover lift */
+  .card-lift { transition: box-shadow 0.2s, transform 0.2s; }
+  .card-lift:hover { box-shadow: 0 8px 24px rgba(15,23,42,0.1); transform: translateY(-1px); }
+
+  /* Map pins */
+  .map-pin { position: absolute; cursor: pointer; transition: transform 0.15s; }
+  .map-pin:hover { transform: scale(1.15); }
+  .map-pin:active { transform: scale(0.9); }
+
+  /* Toast */
+  #toast { transition: opacity 0.3s, transform 0.3s; }
+
+  /* Form focus rings */
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: #006a61;
+    box-shadow: 0 0 0 3px rgba(0,106,97,0.15);
+  }
+
+  /* Progress bar animation */
+  .progress-fill { transition: width 0.6s ease; }
+
+  /* Urgency radio */
+  .urgency-option input[type="radio"]:checked + .urgency-content {
+    border-color: #006a61;
+    background: #f6f3f5;
+  }
+
+  /* Sticky header shadow on scroll */
+  .scrolled-header { box-shadow: 0 2px 16px rgba(15,23,42,0.10); }
+
+  /* Bottom nav active indicator */
+  .nav-item.active .nav-icon { color: #006a61; }
+  .nav-item.active .nav-label { color: #006a61; font-weight: 700; }
+  .nav-item .nav-icon { color: #76777d; }
+  .nav-item .nav-label { color: #76777d; font-size: 10px; }
+
+  /* Map overlay card slide */
+  .map-card { transform: translateY(0); transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1); }
+
+  /* Comments section */
+  .comment-bubble { background: #f0edef; border-radius: 0 1rem 1rem 1rem; }
+
+  /* Stat card number */
+  .stat-number { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+
+  /* Badge pulse */
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.8;transform:scale(1.05)} }
+  .badge-pulse { animation: pulse 2s infinite; }
+</style>
+</head>
+<body class="text-on-surface pb-16">
+
+<!-- ═══════════════════════════════════════════════
+     GLOBAL TOP APP BAR
+══════════════════════════════════════════════════ -->
+<header id="app-header" class="fixed top-0 w-full z-50 bg-white border-b border-slate-200 transition-shadow">
+  <div class="flex justify-between items-center px-4 h-16 max-w-screen-xl mx-auto">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleDrawer()" class="p-2 rounded-full hover:bg-slate-100 active:scale-95 transition-all text-slate-800" id="header-menu-btn">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-7 h-7 bg-secondary rounded-lg flex items-center justify-center">
+          <span class="material-symbols-outlined text-white fill-icon text-[18px]">favorite</span>
+        </div>
+        <span class="text-xl font-bold text-slate-900" id="header-title">CareConnect</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Back button (shown on sub-screens) -->
+      <button id="back-btn" onclick="goBack()" class="hidden p-2 rounded-full hover:bg-slate-100 active:scale-95 transition-all text-secondary">
+        <span class="material-symbols-outlined">arrow_back</span>
+      </button>
+      <!-- Search icon -->
+      <button class="p-2 rounded-full hover:bg-slate-100 active:scale-95 transition-all text-slate-600" id="search-btn">
+        <span class="material-symbols-outlined">search</span>
+      </button>
+      <!-- User avatar -->
+      <button onclick="navigate('profile')" class="w-10 h-10 rounded-full overflow-hidden border-2 border-secondary/30 hover:border-secondary transition-colors">
+        <div class="w-full h-full bg-secondary-container flex items-center justify-center text-secondary font-bold text-sm">AJ</div>
+      </button>
+    </div>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════
+     DRAWER OVERLAY
+══════════════════════════════════════════════════ -->
+<div id="drawer-overlay" class="fixed inset-0 z-40 bg-black/40 hidden" onclick="toggleDrawer()"></div>
+<aside id="drawer" class="fixed top-0 left-0 h-full w-72 bg-white z-50 shadow-2xl transform -translate-x-full transition-transform duration-300 flex flex-col">
+  <div class="p-6 bg-primary-container text-white">
+    <div class="w-16 h-16 rounded-full bg-secondary flex items-center justify-center mb-3 text-white font-bold text-2xl">AJ</div>
+    <h2 class="font-bold text-white text-lg">Alex Johnson</h2>
+    <p class="text-on-primary-container text-sm">Community Lead · Seattle, WA</p>
+    <div class="mt-3 flex gap-2">
+      <span class="bg-white/10 text-white text-xs px-3 py-1 rounded-full">850 pts</span>
+      <span class="bg-secondary/80 text-white text-xs px-3 py-1 rounded-full">Silver Level</span>
+    </div>
+  </div>
+  <nav class="flex-1 p-4 space-y-1">
+    <button onclick="navigate('dashboard');toggleDrawer()" class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-secondary">dashboard</span> Dashboard
+    </button>
+    <button onclick="navigate('report');toggleDrawer()" class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-secondary">add_circle</span> Report Issue
+    </button>
+    <button onclick="navigate('map');toggleDrawer()" class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-secondary">map</span> Impact Map
+    </button>
+    <button onclick="navigate('profile');toggleDrawer()" class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-secondary">person</span> My Profile
+    </button>
+    <div class="border-t border-outline-variant my-2"></div>
+    <button class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-on-surface-variant">notifications</span> Notifications
+      <span class="ml-auto bg-error text-white text-xs px-2 py-0.5 rounded-full">3</span>
+    </button>
+    <button class="drawer-nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-surface-container text-on-surface font-medium transition-colors">
+      <span class="material-symbols-outlined text-on-surface-variant">settings</span> Settings
+    </button>
+  </nav>
+  <div class="p-4 border-t border-outline-variant">
+    <button class="w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-error-container text-error font-medium transition-colors">
+      <span class="material-symbols-outlined">logout</span> Sign Out
+    </button>
+  </div>
+</aside>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 1: COMMUNITY DASHBOARD
+══════════════════════════════════════════════════ -->
+<main id="screen-dashboard" class="screen active pt-20 pb-20 px-4 md:px-8 max-w-screen-xl mx-auto">
+
+  <!-- Hero greeting -->
+  <div class="mb-6">
+    <p class="text-on-surface-variant text-sm font-medium">Good morning, Alex 👋</p>
+    <h1 class="text-2xl font-bold text-on-surface">Community Dashboard</h1>
+  </div>
+
+  <!-- Stats row -->
+  <section class="grid grid-cols-3 gap-3 mb-6">
+    <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-secondary card-lift">
+      <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">Active</p>
+      <p class="stat-number text-secondary">1,284</p>
+      <span class="inline-block mt-1 bg-secondary-container text-on-secondary-container text-xs px-2 py-0.5 rounded-full font-semibold">+12%</span>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-primary-container card-lift">
+      <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">Resolved</p>
+      <p class="stat-number text-on-surface">842</p>
+      <span class="inline-block mt-1 bg-surface-container text-on-surface-variant text-xs px-2 py-0.5 rounded-full font-semibold">This Week</span>
+    </div>
+    <div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-error card-lift">
+      <p class="text-xs font-semibold text-on-surface-variant uppercase tracking-wider mb-1">Critical</p>
+      <p class="stat-number text-error">43</p>
+      <span class="inline-block mt-1 bg-error-container text-on-error-container text-xs px-2 py-0.5 rounded-full font-semibold badge-pulse">Action!</span>
+    </div>
+  </section>
+
+  <!-- Bento grid -->
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+
+    <!-- Urgency chart -->
+    <div class="lg:col-span-5 bg-white rounded-xl p-6 shadow-sm card-lift">
+      <div class="flex justify-between items-center mb-5">
+        <h2 class="font-bold text-on-surface text-lg">Urgency Distribution</h2>
+        <span class="material-symbols-outlined text-on-surface-variant">bar_chart</span>
+      </div>
+      <div class="space-y-4">
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-on-surface-variant mb-1.5 uppercase tracking-wide">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-error inline-block"></span>Critical</span>
+            <span>15% · 43</span>
+          </div>
+          <div class="w-full h-2.5 bg-surface-container rounded-full"><div class="h-full bg-error rounded-full progress-fill" style="width:15%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-on-surface-variant mb-1.5 uppercase tracking-wide">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>High Priority</span>
+            <span>35% · 450</span>
+          </div>
+          <div class="w-full h-2.5 bg-surface-container rounded-full"><div class="h-full bg-amber-500 rounded-full progress-fill" style="width:35%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-on-surface-variant mb-1.5 uppercase tracking-wide">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-secondary inline-block"></span>Standard</span>
+            <span>42% · 539</span>
+          </div>
+          <div class="w-full h-2.5 bg-surface-container rounded-full"><div class="h-full bg-secondary rounded-full progress-fill" style="width:42%"></div></div>
+        </div>
+        <div>
+          <div class="flex justify-between text-xs font-semibold text-on-surface-variant mb-1.5 uppercase tracking-wide">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-outline inline-block"></span>Monitoring</span>
+            <span>8% · 103</span>
+          </div>
+          <div class="w-full h-2.5 bg-surface-container rounded-full"><div class="h-full bg-outline rounded-full progress-fill" style="width:8%"></div></div>
+        </div>
+      </div>
+      <div class="mt-5 pt-4 border-t border-surface-container">
+        <p class="text-xs text-on-surface-variant">Infrastructure requests trending upward this quarter. Community response rate at 94%.</p>
+      </div>
+    </div>
+
+    <!-- Mini map card -->
+    <div class="lg:col-span-7 bg-white rounded-xl overflow-hidden shadow-sm card-lift relative group cursor-pointer" onclick="navigate('map')">
+      <div class="h-56 lg:h-full relative bg-slate-200">
+        <!-- SVG map placeholder -->
+        <svg viewBox="0 0 600 280" class="w-full h-full object-cover opacity-70" xmlns="http://www.w3.org/2000/svg">
+          <rect width="600" height="280" fill="#e8f0f0"/>
+          <!-- Grid roads -->
+          <g stroke="#c8d8d8" stroke-width="1.5" fill="none">
+            <line x1="0" y1="70" x2="600" y2="70"/>
+            <line x1="0" y1="140" x2="600" y2="140"/>
+            <line x1="0" y1="210" x2="600" y2="210"/>
+            <line x1="100" y1="0" x2="100" y2="280"/>
+            <line x1="200" y1="0" x2="200" y2="280"/>
+            <line x1="300" y1="0" x2="300" y2="280"/>
+            <line x1="400" y1="0" x2="400" y2="280"/>
+            <line x1="500" y1="0" x2="500" y2="280"/>
+          </g>
+          <!-- Blocks -->
+          <g fill="#d4e4e0" stroke="#c0d0d0" stroke-width="0.5">
+            <rect x="110" y="10" width="80" height="50" rx="4"/>
+            <rect x="210" y="10" width="80" height="50" rx="4"/>
+            <rect x="310" y="10" width="80" height="50" rx="4"/>
+            <rect x="110" y="80" width="80" height="50" rx="4"/>
+            <rect x="210" y="80" width="80" height="50" rx="4"/>
+            <rect x="310" y="80" width="80" height="50" rx="4"/>
+            <rect x="410" y="80" width="80" height="50" rx="4"/>
+            <rect x="110" y="150" width="80" height="50" rx="4"/>
+            <rect x="210" y="150" width="80" height="50" rx="4"/>
+            <rect x="310" y="150" width="80" height="50" rx="4"/>
+            <rect x="410" y="150" width="80" height="50" rx="4"/>
+            <rect x="110" y="220" width="80" height="50" rx="4"/>
+            <rect x="310" y="220" width="80" height="50" rx="4"/>
+            <rect x="410" y="220" width="80" height="50" rx="4"/>
+          </g>
+          <!-- Park -->
+          <rect x="10" y="150" width="80" height="120" rx="6" fill="#b8d8c8"/>
+          <text x="50" y="215" text-anchor="middle" fill="#6a9a80" font-size="9" font-family="sans-serif">PARK</text>
+          <!-- Report pins -->
+          <circle cx="265" cy="105" r="10" fill="#ba1a1a" opacity="0.9"/>
+          <text x="265" y="109" text-anchor="middle" fill="white" font-size="10" font-family="sans-serif">!</text>
+          <circle cx="365" cy="175" r="10" fill="#ba1a1a" opacity="0.9"/>
+          <text x="365" y="179" text-anchor="middle" fill="white" font-size="10" font-family="sans-serif">!</text>
+          <circle cx="155" cy="175" r="9" fill="#f59e0b" opacity="0.9"/>
+          <text x="155" y="179" text-anchor="middle" fill="white" font-size="10" font-family="sans-serif">!</text>
+          <circle cx="460" cy="105" r="8" fill="#006a61" opacity="0.9"/>
+          <circle cx="360" cy="35" r="14" fill="#131b2e" opacity="0.85"/>
+          <text x="360" y="40" text-anchor="middle" fill="white" font-size="10" font-family="sans-serif" font-weight="bold">12</text>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
+        <div class="absolute inset-0 flex flex-col justify-end p-5 text-white">
+          <div class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 py-1 rounded-full text-xs font-semibold mb-2 w-fit">
+            <span class="material-symbols-outlined text-[14px]">location_on</span>Active Hotspots
+          </div>
+          <h3 class="font-bold text-xl leading-tight">Metro District Overview</h3>
+          <p class="text-white/80 text-sm mt-1">12 new reports in the last 4 hours. View full map →</p>
+        </div>
+        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur rounded-lg px-3 py-1 text-xs font-semibold text-on-surface flex items-center gap-1 group-hover:bg-secondary group-hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[14px]">open_in_full</span>Expand
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent Problems -->
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-on-surface text-lg">Recent Problems</h2>
+      <button class="text-secondary font-semibold text-sm flex items-center gap-1 hover:underline">
+        View all <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+      </button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+
+      <!-- Card 1 - Critical -->
+      <div onclick="navigate('problem')" class="bg-white rounded-xl shadow-sm overflow-hidden border-l-4 border-error card-lift cursor-pointer">
+        <div class="p-4">
+          <div class="flex justify-between items-start mb-3">
+            <span class="bg-error-container text-on-error-container px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide">Critical</span>
+            <span class="text-on-surface-variant text-xs">2m ago</span>
+          </div>
+          <h3 class="font-bold text-on-surface text-base mb-2 leading-tight">Main Street Water Main Leak</h3>
+          <div class="flex items-center gap-1 text-on-surface-variant text-sm mb-3">
+            <span class="material-symbols-outlined text-[15px]">pin_drop</span>1200 Block, Main St.
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-surface-container">
+            <div class="flex -space-x-1.5">
+              <div class="w-6 h-6 rounded-full bg-surface-container-high border-2 border-white flex items-center justify-center text-[9px] font-bold">JD</div>
+              <div class="w-6 h-6 rounded-full bg-surface-container-high border-2 border-white flex items-center justify-center text-[9px] font-bold">MS</div>
+              <div class="w-6 h-6 rounded-full bg-secondary-container border-2 border-white flex items-center justify-center text-[9px] font-bold text-secondary">+18</div>
+            </div>
+            <p class="text-xs text-on-surface-variant font-medium">20 affected</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 - High -->
+      <div onclick="navigate('problem')" class="bg-white rounded-xl shadow-sm overflow-hidden border-l-4 border-amber-500 card-lift cursor-pointer">
+        <div class="p-4">
+          <div class="flex justify-between items-start mb-3">
+            <span class="bg-amber-100 text-amber-800 px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide">High</span>
+            <span class="text-on-surface-variant text-xs">45m ago</span>
+          </div>
+          <h3 class="font-bold text-on-surface text-base mb-2 leading-tight">Damaged Street Lighting — Safety Risk</h3>
+          <div class="flex items-center gap-1 text-on-surface-variant text-sm mb-3">
+            <span class="material-symbols-outlined text-[15px]">pin_drop</span>Oak Ridge & 4th Ave.
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-surface-container">
+            <div class="flex -space-x-1.5">
+              <div class="w-6 h-6 rounded-full bg-surface-container-high border-2 border-white flex items-center justify-center text-[9px] font-bold">AK</div>
+              <div class="w-6 h-6 rounded-full bg-secondary-container border-2 border-white flex items-center justify-center text-[9px] font-bold text-secondary">+5</div>
+            </div>
+            <p class="text-xs text-on-surface-variant font-medium">7 affected</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 - Standard -->
+      <div onclick="navigate('problem')" class="bg-white rounded-xl shadow-sm overflow-hidden border-l-4 border-slate-300 card-lift cursor-pointer">
+        <div class="p-4">
+          <div class="flex justify-between items-start mb-3">
+            <span class="bg-surface-container text-on-surface-variant px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wide">Standard</span>
+            <span class="text-on-surface-variant text-xs">2h ago</span>
+          </div>
+          <h3 class="font-bold text-on-surface text-base mb-2 leading-tight">Illegal Dumping in North Community Park</h3>
+          <div class="flex items-center gap-1 text-on-surface-variant text-sm mb-3">
+            <span class="material-symbols-outlined text-[15px]">pin_drop</span>North Community Park
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-surface-container">
+            <div class="flex -space-x-1.5">
+              <div class="w-6 h-6 rounded-full bg-surface-container-high border-2 border-white flex items-center justify-center text-[9px] font-bold">LW</div>
+              <div class="w-6 h-6 rounded-full bg-secondary-container border-2 border-white flex items-center justify-center text-[9px] font-bold text-secondary">+2</div>
+            </div>
+            <p class="text-xs text-on-surface-variant font-medium">4 affected</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Community Goal -->
+  <section class="mt-6">
+    <div class="bg-primary-container rounded-xl p-5 text-white">
+      <div class="flex justify-between items-start mb-3">
+        <div>
+          <p class="text-on-primary-container text-xs font-semibold uppercase tracking-wider mb-1">Community Goal</p>
+          <h3 class="text-white font-bold text-lg">October Resolution Drive</h3>
+          <p class="text-on-primary-container text-sm mt-1">Help resolve 1,000 issues this month</p>
+        </div>
+        <span class="material-symbols-outlined text-secondary fill-icon text-4xl">emoji_events</span>
+      </div>
+      <div class="w-full h-2.5 bg-white/20 rounded-full mt-3">
+        <div class="h-full bg-secondary rounded-full progress-fill" style="width:84%"></div>
+      </div>
+      <div class="flex justify-between mt-2 text-xs">
+        <span class="text-on-primary-container font-semibold">842 / 1,000 resolved</span>
+        <span class="text-on-primary-container">84% complete</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 2: IMPACT MAP
+══════════════════════════════════════════════════ -->
+<main id="screen-map" class="screen pt-16 pb-16 h-screen w-full relative flex flex-col overflow-hidden">
+
+  <!-- Full screen SVG map -->
+  <div class="absolute inset-0 z-0 bg-slate-100">
+    <svg viewBox="0 0 800 600" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+      <rect width="800" height="600" fill="#e8f4f0"/>
+      <!-- Major roads -->
+      <g stroke="#c4d8d0" stroke-width="3" fill="none">
+        <line x1="0" y1="150" x2="800" y2="150"/>
+        <line x1="0" y1="300" x2="800" y2="300"/>
+        <line x1="0" y1="450" x2="800" y2="450"/>
+        <line x1="133" y1="0" x2="133" y2="600"/>
+        <line x1="266" y1="0" x2="266" y2="600"/>
+        <line x1="400" y1="0" x2="400" y2="600"/>
+        <line x1="533" y1="0" x2="533" y2="600"/>
+        <line x1="666" y1="0" x2="666" y2="600"/>
+      </g>
+      <!-- Minor roads -->
+      <g stroke="#d8ebe5" stroke-width="1.2" fill="none" stroke-dasharray="4,4">
+        <line x1="0" y1="75" x2="800" y2="75"/>
+        <line x1="0" y1="225" x2="800" y2="225"/>
+        <line x1="0" y1="375" x2="800" y2="375"/>
+        <line x1="0" y1="525" x2="800" y2="525"/>
+        <line x1="66" y1="0" x2="66" y2="600"/>
+        <line x1="200" y1="0" x2="200" y2="600"/>
+        <line x1="333" y1="0" x2="333" y2="600"/>
+        <line x1="466" y1="0" x2="466" y2="600"/>
+        <line x1="600" y1="0" x2="600" y2="600"/>
+        <line x1="733" y1="0" x2="733" y2="600"/>
+      </g>
+      <!-- City blocks -->
+      <g fill="#d0e8e0" stroke="#c4dcda" stroke-width="0.5">
+        <rect x="10" y="10" width="116" height="130" rx="5"/>
+        <rect x="143" y="10" width="116" height="130" rx="5"/>
+        <rect x="276" y="10" width="116" height="130" rx="5"/>
+        <rect x="409" y="10" width="116" height="130" rx="5"/>
+        <rect x="542" y="10" width="116" height="130" rx="5"/>
+        <rect x="675" y="10" width="115" height="130" rx="5"/>
+        <rect x="10" y="160" width="116" height="130" rx="5"/>
+        <rect x="143" y="160" width="116" height="130" rx="5"/>
+        <rect x="276" y="160" width="116" height="130" rx="5"/>
+        <rect x="409" y="160" width="116" height="130" rx="5"/>
+        <rect x="542" y="160" width="116" height="130" rx="5"/>
+        <rect x="675" y="160" width="115" height="130" rx="5"/>
+        <rect x="10" y="310" width="116" height="130" rx="5"/>
+        <rect x="143" y="310" width="116" height="130" rx="5"/>
+        <rect x="276" y="310" width="116" height="130" rx="5"/>
+        <rect x="409" y="310" width="116" height="130" rx="5"/>
+        <rect x="542" y="310" width="116" height="130" rx="5"/>
+        <rect x="675" y="310" width="115" height="130" rx="5"/>
+        <rect x="10" y="460" width="116" height="130" rx="5"/>
+        <rect x="143" y="460" width="116" height="130" rx="5"/>
+        <rect x="276" y="460" width="116" height="130" rx="5"/>
+        <rect x="409" y="460" width="116" height="130" rx="5"/>
+        <rect x="542" y="460" width="116" height="130" rx="5"/>
+        <rect x="675" y="460" width="115" height="130" rx="5"/>
+      </g>
+      <!-- Park -->
+      <rect x="143" y="460" width="116" height="130" rx="5" fill="#b2d8c0"/>
+      <text x="201" y="532" text-anchor="middle" fill="#5a9070" font-size="11" font-family="sans-serif" font-weight="600">CITY PARK</text>
+      <!-- Water body -->
+      <ellipse cx="68" cy="375" rx="55" ry="40" fill="#a8cce0" opacity="0.7"/>
+      <text x="68" y="379" text-anchor="middle" fill="#5080a0" font-size="9" font-family="sans-serif">LAKE</text>
+    </svg>
+
+    <!-- Clickable map pins overlay -->
+    <div class="absolute inset-0 pt-16 pb-16">
+      <!-- Red pin - critical -->
+      <button onclick="showMapCard('critical')" class="map-pin" style="top:35%;left:48%">
+        <div class="bg-error text-white p-2 rounded-full shadow-xl ring-4 ring-error/25 flex items-center justify-center">
+          <span class="material-symbols-outlined fill-icon text-[18px]">warning</span>
+        </div>
+        <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-error rotate-45"></div>
+      </button>
+
+      <!-- Amber pin -->
+      <button onclick="showMapCard('high')" class="map-pin" style="top:55%;left:28%">
+        <div class="bg-amber-500 text-white p-2 rounded-full shadow-xl ring-4 ring-amber-500/25 flex items-center justify-center">
+          <span class="material-symbols-outlined fill-icon text-[18px]">report</span>
+        </div>
+        <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-amber-500 rotate-45"></div>
+      </button>
+
+      <!-- Teal pin -->
+      <button onclick="showMapCard('standard')" class="map-pin" style="top:28%;left:68%">
+        <div class="bg-secondary text-white p-2 rounded-full shadow-xl ring-4 ring-secondary/25 flex items-center justify-center">
+          <span class="material-symbols-outlined fill-icon text-[18px]">info</span>
+        </div>
+        <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-secondary rotate-45"></div>
+      </button>
+
+      <!-- Another red -->
+      <button onclick="showMapCard('critical')" class="map-pin" style="top:62%;left:60%">
+        <div class="bg-error text-white p-2 rounded-full shadow-xl ring-4 ring-error/25 flex items-center justify-center">
+          <span class="material-symbols-outlined fill-icon text-[18px]">warning</span>
+        </div>
+        <div class="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-error rotate-45"></div>
+      </button>
+
+      <!-- Cluster -->
+      <button onclick="showMapCard('cluster')" class="map-pin" style="top:18%;left:20%">
+        <div class="bg-primary-container text-white w-12 h-12 rounded-full shadow-xl ring-4 ring-primary/20 flex items-center justify-center font-bold text-base">12</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Floating UI layer -->
+  <div class="relative z-10 flex flex-col h-full pointer-events-none px-4 py-4 pt-2">
+
+    <!-- Search bar -->
+    <div class="pointer-events-auto w-full max-w-lg mx-auto">
+      <div class="bg-white/95 backdrop-blur-md rounded-xl shadow-lg p-2 flex items-center gap-2 border border-slate-200">
+        <span class="material-symbols-outlined text-on-surface-variant p-1">search</span>
+        <input class="flex-1 bg-transparent text-slate-900 placeholder:text-slate-400 text-sm py-1.5 border-none focus:ring-0" placeholder="Search locations or reports..." type="text"/>
+        <button class="bg-secondary-container text-secondary p-2 rounded-lg hover:bg-secondary hover:text-white transition-colors">
+          <span class="material-symbols-outlined text-[20px]">tune</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Legend - desktop -->
+    <div class="pointer-events-auto absolute right-4 top-16 hidden md:block">
+      <div class="bg-white/95 backdrop-blur-md p-4 rounded-xl shadow-lg border border-slate-100 w-44">
+        <h3 class="text-xs font-bold text-on-surface-variant uppercase tracking-wider mb-3">Legend</h3>
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-error flex-shrink-0"></span><span class="text-sm text-on-surface">Critical</span></div>
+          <div class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-amber-500 flex-shrink-0"></span><span class="text-sm text-on-surface">High Priority</span></div>
+          <div class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-secondary flex-shrink-0"></span><span class="text-sm text-on-surface">Monitoring</span></div>
+          <div class="flex items-center gap-2.5"><span class="w-3 h-3 rounded-full bg-primary flex-shrink-0"></span><span class="text-sm text-on-surface">Cluster</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom preview card (shows when pin clicked) -->
+    <div id="map-preview-card" class="pointer-events-auto mt-auto hidden">
+      <div class="bg-white rounded-2xl shadow-2xl overflow-hidden border-l-4 border-error map-card max-w-lg mx-auto">
+        <div class="flex">
+          <div class="flex-1 p-4">
+            <div class="flex justify-between items-start mb-2">
+              <span id="map-card-badge" class="px-2 py-0.5 bg-error-container text-on-error-container text-xs font-bold rounded uppercase tracking-wide">Critical</span>
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400 text-xs">2m ago</span>
+                <button onclick="hideMapCard()" class="text-slate-400 hover:text-slate-600 p-0.5">
+                  <span class="material-symbols-outlined text-[18px]">close</span>
+                </button>
+              </div>
+            </div>
+            <h3 id="map-card-title" class="font-bold text-slate-900 mb-1 leading-tight text-base">Main Street Water Main Leak</h3>
+            <p id="map-card-desc" class="text-sm text-slate-600 line-clamp-2">Hazardous water main leak causing flooding on 1200 block. Multiple households affected.</p>
+            <div class="mt-3 flex items-center justify-between">
+              <div class="flex items-center gap-1">
+                <span class="material-symbols-outlined text-slate-400 text-sm">location_on</span>
+                <span class="text-xs font-semibold text-slate-500">0.2 miles away</span>
+              </div>
+              <div class="flex gap-2">
+                <button onclick="navigate('problem')" class="h-9 px-4 bg-secondary text-white text-sm font-bold rounded-lg active:scale-95 transition-all hover:bg-secondary/90">View Details</button>
+                <button class="h-9 w-9 border border-slate-200 flex items-center justify-center rounded-lg hover:bg-slate-50">
+                  <span class="material-symbols-outlined text-slate-600 text-[18px]">share</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Side controls -->
+  <div class="absolute right-4 bottom-24 z-20 flex flex-col gap-2 pointer-events-auto">
+    <button class="w-11 h-11 bg-white rounded-full shadow-md flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-90 transition-all border border-slate-100">
+      <span class="material-symbols-outlined text-[20px]">my_location</span>
+    </button>
+    <button class="w-11 h-11 bg-white rounded-full shadow-md flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-90 transition-all border border-slate-100">
+      <span class="material-symbols-outlined text-[20px]">add</span>
+    </button>
+    <button class="w-11 h-11 bg-white rounded-full shadow-md flex items-center justify-center text-slate-700 hover:bg-slate-50 active:scale-90 transition-all border border-slate-100">
+      <span class="material-symbols-outlined text-[20px]">remove</span>
+    </button>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 3: PROBLEM DETAILS
+══════════════════════════════════════════════════ -->
+<main id="screen-problem" class="screen pt-20 pb-20 px-4 md:px-8 max-w-screen-xl mx-auto">
+
+  <!-- Hero header -->
+  <section class="mb-5">
+    <div class="flex flex-col md:flex-row md:items-start justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-secondary-container text-on-secondary-container text-xs font-semibold">Water Supply Issue</span>
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container text-xs font-semibold badge-pulse">⚡ Critical</span>
+        </div>
+        <h1 class="text-2xl font-bold text-on-surface leading-tight">Water Scarcity in Tambaram</h1>
+        <p class="text-on-surface-variant flex items-center gap-1 mt-1.5 text-sm">
+          <span class="material-symbols-outlined text-[16px]">location_on</span>West Tambaram, Sector 4 · #CC-TBM-00982
+        </p>
+      </div>
+      <button class="flex items-center gap-2 bg-secondary text-white px-5 py-2.5 rounded-xl font-semibold text-sm active:scale-95 transition-all shadow-sm hover:bg-secondary/90 whitespace-nowrap" onclick="showToast('You\'ve confirmed being affected. Thank you!')">
+        <span class="material-symbols-outlined fill-icon text-[18px]">thumb_up</span>I'm also affected (152)
+      </button>
+    </div>
+  </section>
+
+  <!-- Main grid -->
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
+
+    <!-- Left: main content -->
+    <div class="md:col-span-8 space-y-4">
+
+      <!-- Status timeline -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="font-bold text-on-surface text-lg mb-5">Status Timeline</h2>
+        <div class="relative flex flex-col space-y-6 pl-3">
+          <div class="absolute left-[19px] top-4 bottom-4 w-0.5 bg-slate-200"></div>
+
+          <div class="relative flex items-start gap-4">
+            <div class="z-10 w-9 h-9 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-white fill-icon text-[16px]">check</span>
+            </div>
+            <div><p class="font-semibold text-on-surface text-sm">Reported</p><p class="text-xs text-on-surface-variant">Oct 24, 2023 · 09:15 AM</p></div>
+          </div>
+
+          <div class="relative flex items-start gap-4">
+            <div class="z-10 w-9 h-9 rounded-full bg-secondary flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-white fill-icon text-[16px]">verified</span>
+            </div>
+            <div><p class="font-semibold text-on-surface text-sm">Verified by Community</p><p class="text-xs text-on-surface-variant">Oct 24, 2023 · 02:30 PM</p></div>
+          </div>
+
+          <div class="relative flex items-start gap-4">
+            <div class="z-10 w-9 h-9 rounded-full bg-secondary-container ring-4 ring-secondary-container/30 flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-secondary text-[16px]">engineering</span>
+            </div>
+            <div>
+              <p class="font-bold text-secondary text-sm">In Progress ← Current</p>
+              <p class="text-xs text-on-surface-variant">Municipal team assigned · 1 hour ago</p>
+            </div>
+          </div>
+
+          <div class="relative flex items-start gap-4 opacity-50">
+            <div class="z-10 w-9 h-9 rounded-full bg-surface-container flex items-center justify-center flex-shrink-0">
+              <span class="material-symbols-outlined text-on-surface-variant text-[16px]">done_all</span>
+            </div>
+            <div><p class="font-semibold text-on-surface-variant text-sm">Resolved</p><p class="text-xs text-on-surface-variant">Expected by tomorrow</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+        <h2 class="font-bold text-on-surface text-lg mb-4">Description</h2>
+        <p class="text-on-surface-variant leading-relaxed text-sm">
+          For the past three days, the water pressure has been extremely low in Sector 4, West Tambaram. Residents on the upper floors are unable to pump any water into their overhead tanks. This has severely impacted daily chores and sanitation for approximately 150 households. The issue appears to be related to a pipeline burst near the main junction on Tambaram Main Road.
+        </p>
+
+        <!-- Photo grid placeholder -->
+        <div class="mt-4 grid grid-cols-2 gap-3">
+          <div class="rounded-lg h-36 bg-slate-200 flex items-center justify-center overflow-hidden relative">
+            <div class="text-center text-slate-400 text-xs p-4">
+              <span class="material-symbols-outlined text-3xl mb-1 block">image</span>
+              Dry Water Tap
+            </div>
+          </div>
+          <div class="rounded-lg h-36 bg-slate-200 flex items-center justify-center overflow-hidden relative">
+            <div class="text-center text-slate-400 text-xs p-4">
+              <span class="material-symbols-outlined text-3xl mb-1 block">image</span>
+              Empty Water Canisters
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comments -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-5">
+          <h2 class="font-bold text-on-surface text-lg">Updates & Comments</h2>
+          <span class="px-2.5 py-0.5 bg-surface-container text-on-surface rounded-full text-xs font-bold">12</span>
+        </div>
+        <div class="space-y-5">
+
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-secondary flex items-center justify-center text-white font-bold text-xs flex-shrink-0">RK</div>
+            <div class="flex-1">
+              <div class="comment-bubble px-4 py-3">
+                <p class="font-semibold text-on-surface text-sm">Rajesh Kumar</p>
+                <p class="text-on-surface-variant text-sm mt-0.5">Confirmed. Spoke to the ward officer — they suspect a pipeline burst near the main junction.</p>
+              </div>
+              <div class="flex gap-4 mt-1.5 ml-2">
+                <button class="text-secondary text-xs font-semibold hover:underline">Upvote (4)</button>
+                <button class="text-on-surface-variant text-xs hover:underline">Reply</button>
+                <span class="text-on-surface-variant text-xs">2h ago</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-3">
+            <div class="w-9 h-9 rounded-full bg-secondary-container flex items-center justify-center text-secondary font-bold text-xs flex-shrink-0">PS</div>
+            <div class="flex-1">
+              <div class="comment-bubble px-4 py-3">
+                <p class="font-semibold text-on-surface text-sm">Priya S.</p>
+                <p class="text-on-surface-variant text-sm mt-0.5">Any update on the water tanker arrival? We haven't received water for 2 days now.</p>
+              </div>
+              <div class="flex gap-4 mt-1.5 ml-2">
+                <button class="text-secondary text-xs font-semibold hover:underline">Upvote (1)</button>
+                <button class="text-on-surface-variant text-xs hover:underline">Reply</button>
+                <span class="text-on-surface-variant text-xs">45m ago</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Comment input -->
+          <div class="flex gap-3 mt-4">
+            <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white flex-shrink-0">
+              <span class="material-symbols-outlined text-[18px]">person</span>
+            </div>
+            <div class="flex-1 relative">
+              <input class="w-full bg-white border border-outline-variant rounded-full px-5 py-2.5 text-sm focus:border-secondary transition-all" placeholder="Add an update or comment..." type="text"/>
+              <button onclick="showToast('Comment posted!')" class="absolute right-2 top-1.5 p-1.5 text-secondary hover:bg-secondary-container rounded-full transition-colors">
+                <span class="material-symbols-outlined text-[18px]">send</span>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right sidebar -->
+    <div class="md:col-span-4 space-y-4">
+
+      <!-- Map card -->
+      <div class="bg-white overflow-hidden rounded-xl shadow-sm border border-slate-100">
+        <div class="h-44 bg-slate-100 relative flex items-center justify-center">
+          <svg viewBox="0 0 300 180" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+            <rect width="300" height="180" fill="#e8f4f0"/>
+            <g stroke="#c4d8d0" stroke-width="2" fill="none">
+              <line x1="0" y1="60" x2="300" y2="60"/>
+              <line x1="0" y1="120" x2="300" y2="120"/>
+              <line x1="75" y1="0" x2="75" y2="180"/>
+              <line x1="150" y1="0" x2="150" y2="180"/>
+              <line x1="225" y1="0" x2="225" y2="180"/>
+            </g>
+            <g fill="#d0e8e0" stroke="none">
+              <rect x="5" y="5" width="63" height="48" rx="3"/>
+              <rect x="82" y="5" width="63" height="48" rx="3"/>
+              <rect x="157" y="5" width="63" height="48" rx="3"/>
+              <rect x="232" y="5" width="62" height="48" rx="3"/>
+              <rect x="5" y="67" width="63" height="48" rx="3"/>
+              <rect x="82" y="67" width="63" height="48" rx="3"/>
+              <rect x="157" y="67" width="63" height="48" rx="3"/>
+            </g>
+            <circle cx="150" cy="90" r="12" fill="#ba1a1a" opacity="0.9"/>
+            <text x="150" y="95" text-anchor="middle" fill="white" font-size="12" font-family="sans-serif">!</text>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="w-10 h-10 bg-error rounded-full flex items-center justify-center text-white shadow-lg badge-pulse">
+              <span class="material-symbols-outlined fill-icon text-[18px]">location_on</span>
+            </div>
+          </div>
+        </div>
+        <div class="p-4">
+          <h3 class="font-semibold text-on-surface text-sm">Affected Area</h3>
+          <p class="text-on-surface-variant text-xs mt-1">Tambaram Main Rd & 4th Cross Street, West Tambaram, Sector 4</p>
+          <button class="w-full mt-3 py-2 border border-outline rounded-lg text-xs font-semibold text-on-surface hover:bg-surface-container transition-colors">Open in Maps</button>
+        </div>
+      </div>
+
+      <!-- Report details -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100">
+        <h3 class="font-semibold text-on-surface text-sm mb-4">Report Details</h3>
+        <div class="space-y-3">
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]">person_outline</span>
+            <div><p class="text-xs text-on-surface-variant">Reported By</p><p class="font-semibold text-on-surface text-sm">Community Resident</p></div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]">calendar_today</span>
+            <div><p class="text-xs text-on-surface-variant">Date Created</p><p class="font-semibold text-on-surface text-sm">Oct 24, 2023</p></div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]">groups</span>
+            <div><p class="text-xs text-on-surface-variant">People Affected</p><p class="font-semibold text-on-surface text-sm">~150 households</p></div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]">tag</span>
+            <div><p class="text-xs text-on-surface-variant">Report ID</p><p class="font-semibold text-on-surface text-sm">#CC-TBM-00982</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency banner -->
+      <div class="bg-primary-container p-5 rounded-xl text-white">
+        <span class="material-symbols-outlined text-secondary-container text-3xl fill-icon mb-2 block">emergency</span>
+        <h3 class="font-bold text-white text-base mb-1">Need immediate water?</h3>
+        <p class="text-on-primary-container text-xs mb-4 leading-relaxed">The municipality has authorized emergency water tankers for this zone. Request one now.</p>
+        <button onclick="showToast('Emergency tanker requested! ETA: 45 minutes.')" class="w-full bg-secondary text-white py-2.5 rounded-lg font-semibold text-sm hover:bg-secondary/90 transition-colors active:scale-95">
+          Request Emergency Tanker
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 4: REPORT A PROBLEM
+══════════════════════════════════════════════════ -->
+<main id="screen-report" class="screen pt-20 pb-20 px-4 md:px-8 max-w-screen-xl mx-auto">
+
+  <!-- Header -->
+  <header class="mb-6">
+    <h1 class="text-2xl font-bold text-on-surface">Submit Community Report</h1>
+    <p class="text-on-surface-variant text-sm mt-1 max-w-2xl">Help us identify and resolve issues in your local area. Your detailed report enables faster community response.</p>
+  </header>
+
+  <!-- Form grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- Location section -->
+    <section class="lg:col-span-8 bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex flex-col gap-4">
+      <div class="flex items-center gap-2">
+        <span class="material-symbols-outlined text-secondary fill-icon">location_on</span>
+        <h2 class="font-bold text-on-surface text-lg">Location Details</h2>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">State</label>
+          <select class="h-12 px-4 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface transition-all">
+            <option>Select State</option>
+            <option>Tamil Nadu</option>
+            <option>Maharashtra</option>
+            <option>Karnataka</option>
+            <option>Delhi</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">City</label>
+          <input class="h-12 px-4 rounded-lg border border-outline-variant bg-surface text-sm transition-all" placeholder="e.g. Chennai" type="text"/>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Area / Neighbourhood</label>
+          <input class="h-12 px-4 rounded-lg border border-outline-variant bg-surface text-sm transition-all" placeholder="e.g. Tambaram" type="text"/>
+        </div>
+      </div>
+
+      <!-- Map preview -->
+      <div class="relative h-44 rounded-lg overflow-hidden border border-outline-variant">
+        <svg viewBox="0 0 500 180" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+          <rect width="500" height="180" fill="#e8f4f0"/>
+          <g stroke="#c4d8d0" stroke-width="2" fill="none">
+            <line x1="0" y1="60" x2="500" y2="60"/>
+            <line x1="0" y1="120" x2="500" y2="120"/>
+            <line x1="100" y1="0" x2="100" y2="180"/>
+            <line x1="200" y1="0" x2="200" y2="180"/>
+            <line x1="300" y1="0" x2="300" y2="180"/>
+            <line x1="400" y1="0" x2="400" y2="180"/>
+          </g>
+          <g fill="#d0e8e0">
+            <rect x="8" y="8" width="84" height="44" rx="4"/>
+            <rect x="108" y="8" width="84" height="44" rx="4"/>
+            <rect x="208" y="8" width="84" height="44" rx="4"/>
+            <rect x="308" y="8" width="84" height="44" rx="4"/>
+            <rect x="408" y="8" width="84" height="44" rx="4"/>
+            <rect x="8" y="68" width="84" height="44" rx="4"/>
+            <rect x="108" y="68" width="84" height="44" rx="4"/>
+            <rect x="308" y="68" width="84" height="44" rx="4"/>
+            <rect x="408" y="68" width="84" height="44" rx="4"/>
+            <rect x="8" y="128" width="84" height="44" rx="4"/>
+            <rect x="208" y="128" width="84" height="44" rx="4"/>
+            <rect x="308" y="128" width="84" height="44" rx="4"/>
+          </g>
+          <circle cx="255" cy="90" r="8" fill="#006a61" opacity="0.9"/>
+          <circle cx="255" cy="90" r="16" fill="#006a61" opacity="0.2"/>
+        </svg>
+        <div class="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent flex items-end p-3">
+          <span class="text-white text-xs bg-black/50 backdrop-blur px-3 py-1 rounded-full flex items-center gap-1">
+            <span class="material-symbols-outlined text-[14px]">info</span>
+            Tap map to pin exact location
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Urgency & Impact -->
+    <section class="lg:col-span-4 flex flex-col gap-4">
+
+      <!-- Urgency -->
+      <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-100 flex-1">
+        <h2 class="font-bold text-on-surface text-lg mb-4">Urgency Level</h2>
+        <div class="flex flex-col gap-2" id="urgency-group">
+
+          <label class="flex items-center gap-3 p-3 rounded-lg border-2 border-error bg-error-container/20 cursor-pointer hover:bg-error-container/30 transition-colors urgency-label" onclick="selectUrgency(this,'Critical')">
+            <input type="radio" name="urgency" class="w-4 h-4 text-error" checked/>
+            <div class="flex-1">
+              <span class="font-semibold text-error text-sm block">Critical</span>
+              <span class="text-on-surface-variant text-xs">Immediate threat or vital service failure</span>
+            </div>
+            <span class="material-symbols-outlined text-error text-[20px] fill-icon">priority_high</span>
+          </label>
+
+          <label class="flex items-center gap-3 p-3 rounded-lg border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors urgency-label" onclick="selectUrgency(this,'High')">
+            <input type="radio" name="urgency" class="w-4 h-4 text-amber-500"/>
+            <div class="flex-1">
+              <span class="font-semibold text-amber-700 text-sm block">High</span>
+              <span class="text-on-surface-variant text-xs">Needs urgent attention within 24hrs</span>
+            </div>
+            <span class="material-symbols-outlined text-amber-500 text-[20px]">report</span>
+          </label>
+
+          <label class="flex items-center gap-3 p-3 rounded-lg border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors urgency-label" onclick="selectUrgency(this,'Standard')">
+            <input type="radio" name="urgency" class="w-4 h-4 text-secondary"/>
+            <div class="flex-1">
+              <span class="font-semibold text-on-surface text-sm block">Standard</span>
+              <span class="text-on-surface-variant text-xs">General improvement or community issue</span>
+            </div>
+            <span class="material-symbols-outlined text-on-surface-variant text-[20px]">low_priority</span>
+          </label>
+
+        </div>
+      </div>
+
+      <!-- Impact -->
+      <div class="bg-primary-container p-5 rounded-xl shadow-sm">
+        <h2 class="font-bold text-white text-lg mb-3">Community Impact</h2>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-on-primary-container uppercase tracking-wide">Number of people affected</label>
+          <div class="relative">
+            <input class="w-full h-12 pl-11 pr-4 rounded-lg bg-white/10 border border-white/30 text-white placeholder:text-white/50 text-sm focus:border-secondary-fixed transition-all" placeholder="0" type="number" min="1"/>
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-white/70 text-[20px]">groups</span>
+          </div>
+        </div>
+        <p class="text-on-primary-container text-xs mt-3 italic">Higher impact = faster community response.</p>
+      </div>
+
+    </section>
+
+    <!-- Description section -->
+    <section class="lg:col-span-12 bg-white p-5 rounded-xl shadow-sm border border-slate-100">
+      <div class="flex items-center gap-2 mb-4">
+        <span class="material-symbols-outlined text-secondary fill-icon">edit_note</span>
+        <h2 class="font-bold text-on-surface text-lg">Problem Description</h2>
+      </div>
+      <div class="flex flex-col gap-1.5 mb-5">
+        <label class="text-xs font-semibold text-on-surface-variant uppercase tracking-wide">Describe the issue in detail</label>
+        <textarea class="w-full p-4 rounded-lg border border-outline-variant bg-surface text-sm text-on-surface resize-none transition-all leading-relaxed" placeholder="Please provide specific details: landmarks, time of occurrence, any previous attempts to resolve, and how residents are affected..." rows="5"></textarea>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+
+        <!-- Photo upload -->
+        <div class="flex items-center gap-4 p-4 rounded-xl bg-surface-container border-2 border-dashed border-outline-variant hover:border-secondary cursor-pointer transition-colors group">
+          <div class="w-12 h-12 rounded-full bg-secondary-container flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-white transition-colors flex-shrink-0">
+            <span class="material-symbols-outlined">add_a_photo</span>
+          </div>
+          <div>
+            <span class="font-semibold text-on-surface text-sm block">Upload Photos</span>
+            <span class="text-on-surface-variant text-xs">Max 4 images · JPG, PNG</span>
+          </div>
+        </div>
+
+        <!-- Submit -->
+        <button onclick="submitReport()" class="w-full h-14 bg-secondary hover:bg-secondary/90 text-white font-bold text-base rounded-xl shadow-md transition-all active:scale-95 flex items-center justify-center gap-2">
+          Submit Report
+          <span class="material-symbols-outlined fill-icon">send</span>
+        </button>
+
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Footer note -->
+  <footer class="mt-8 pt-5 border-t border-outline-variant flex flex-col md:flex-row justify-between gap-4 text-on-surface-variant">
+    <div>
+      <p class="font-semibold text-sm text-on-surface">Privacy Protected</p>
+      <p class="text-xs mt-0.5 max-w-xs">Your personal data is anonymized before being shared with community responders.</p>
+    </div>
+    <div class="md:text-right">
+      <p class="font-semibold text-sm text-error">Emergency?</p>
+      <p class="text-xs mt-0.5">If life-threatening, call emergency services immediately: <strong>112</strong></p>
+    </div>
+  </footer>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     SCREEN 5: USER PROFILE
+══════════════════════════════════════════════════ -->
+<main id="screen-profile" class="screen pt-20 pb-20 px-4 md:px-8 max-w-screen-xl mx-auto">
+
+  <!-- Profile hero -->
+  <section class="bg-white rounded-xl shadow-sm p-5 mb-5 flex flex-col sm:flex-row items-center gap-5">
+    <div class="relative flex-shrink-0">
+      <div class="w-24 h-24 rounded-full border-4 border-white shadow-md bg-secondary flex items-center justify-center text-white font-bold text-3xl">AJ</div>
+      <div class="absolute bottom-1 right-1 bg-secondary text-white rounded-full p-1 border-2 border-white">
+        <span class="material-symbols-outlined text-[14px] fill-icon">verified</span>
+      </div>
+    </div>
+    <div class="text-center sm:text-left">
+      <h1 class="font-bold text-2xl text-on-surface">Alex Johnson</h1>
+      <p class="text-on-surface-variant text-sm mb-3">CareConnect Community Lead · Seattle, WA</p>
+      <div class="flex flex-wrap gap-2 justify-center sm:justify-start">
+        <span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-xs font-semibold">Elderly Care Specialist</span>
+        <span class="bg-primary-fixed text-on-primary-fixed-variant px-3 py-1 rounded-full text-xs font-semibold">Active Volunteer</span>
+        <span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-semibold">⭐ Silver Level</span>
+      </div>
+    </div>
+    <div class="ml-auto hidden md:block">
+      <button class="flex items-center gap-2 border border-outline-variant px-4 py-2 rounded-lg text-sm font-semibold text-on-surface hover:bg-surface-container transition-colors">
+        <span class="material-symbols-outlined text-[18px]">edit</span>Edit Profile
+      </button>
+    </div>
+  </section>
+
+  <!-- Impact stats -->
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-secondary flex flex-col card-lift">
+      <span class="material-symbols-outlined text-secondary text-3xl mb-2">assignment_turned_in</span>
+      <p class="text-4xl font-black text-on-surface leading-none mb-1">42</p>
+      <p class="text-xs font-semibold text-on-surface-variant">Reports Made</p>
+    </div>
+    <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-400 flex flex-col card-lift">
+      <span class="material-symbols-outlined text-emerald-600 text-3xl mb-2">check_circle</span>
+      <p class="text-4xl font-black text-on-surface leading-none mb-1">38</p>
+      <p class="text-xs font-semibold text-on-surface-variant">Resolved Issues</p>
+    </div>
+    <div class="col-span-2 bg-primary-container p-5 rounded-xl shadow-sm flex flex-col relative overflow-hidden card-lift">
+      <div class="relative z-10">
+        <p class="text-primary-fixed font-bold text-sm uppercase tracking-wide mb-1">Community Points</p>
+        <p class="text-5xl font-black text-white leading-none mb-2">850</p>
+        <div class="w-full bg-white/20 h-2 rounded-full">
+          <div class="bg-secondary h-full rounded-full progress-fill" style="width:85%"></div>
+        </div>
+        <p class="text-on-primary-container text-xs mt-1.5">150 pts to Gold Level</p>
+      </div>
+      <div class="absolute -right-4 -bottom-3 opacity-10 text-white">
+        <span class="material-symbols-outlined fill-icon" style="font-size:100px">stars</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recent reports -->
+  <section class="mb-5">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="font-bold text-on-surface text-lg">My Recent Reports</h2>
+      <button class="text-secondary font-semibold text-sm flex items-center gap-1 hover:underline">
+        View All <span class="material-symbols-outlined text-[16px]">chevron_right</span>
+      </button>
+    </div>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+
+      <div onclick="navigate('problem')" class="flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors cursor-pointer">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-lg bg-secondary-container flex items-center justify-center text-secondary flex-shrink-0">
+            <span class="material-symbols-outlined text-[20px]">home_health</span>
+          </div>
+          <div>
+            <p class="font-semibold text-on-surface text-sm">Elderly Assistance Required</p>
+            <p class="text-on-surface-variant text-xs mt-0.5">2 hours ago · Broadway St.</p>
+          </div>
+        </div>
+        <span class="bg-secondary-container text-on-secondary-container px-3 py-1 rounded-full text-xs font-semibold flex-shrink-0">Active</span>
+      </div>
+
+      <div onclick="navigate('problem')" class="flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors cursor-pointer">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-lg bg-emerald-50 flex items-center justify-center text-emerald-600 flex-shrink-0">
+            <span class="material-symbols-outlined text-[20px]">restaurant</span>
+          </div>
+          <div>
+            <p class="font-semibold text-on-surface text-sm">Food Bank Support Drive</p>
+            <p class="text-on-surface-variant text-xs mt-0.5">Yesterday · Community Centre</p>
+          </div>
+        </div>
+        <span class="bg-surface-container-highest text-on-surface-variant px-3 py-1 rounded-full text-xs font-semibold flex-shrink-0">Resolved</span>
+      </div>
+
+      <div onclick="navigate('problem')" class="flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors cursor-pointer">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-lg bg-amber-50 flex items-center justify-center text-amber-600 flex-shrink-0">
+            <span class="material-symbols-outlined text-[20px]">warning</span>
+          </div>
+          <div>
+            <p class="font-semibold text-on-surface text-sm">Safety Issue: Street Light Out</p>
+            <p class="text-on-surface-variant text-xs mt-0.5">Oct 24 · Pine Ave.</p>
+          </div>
+        </div>
+        <span class="bg-error-container text-on-error-container px-3 py-1 rounded-full text-xs font-semibold flex-shrink-0">Pending</span>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Settings -->
+  <section class="mb-5">
+    <h2 class="font-bold text-on-surface text-lg mb-4">Account Settings</h2>
+    <div class="bg-white rounded-xl shadow-sm border border-slate-100 divide-y divide-slate-100 overflow-hidden">
+      <button class="w-full flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors text-left">
+        <div class="flex items-center gap-3"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">notifications</span><span class="font-medium text-on-surface text-sm">Notification Preferences</span></div>
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+      </button>
+      <button class="w-full flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors text-left">
+        <div class="flex items-center gap-3"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">lock</span><span class="font-medium text-on-surface text-sm">Privacy & Security</span></div>
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+      </button>
+      <button class="w-full flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors text-left">
+        <div class="flex items-center gap-3"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">help</span><span class="font-medium text-on-surface text-sm">Help & Support</span></div>
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+      </button>
+      <button class="w-full flex items-center justify-between p-4 hover:bg-surface-container-low transition-colors text-left">
+        <div class="flex items-center gap-3"><span class="material-symbols-outlined text-on-surface-variant text-[20px]">info</span><span class="font-medium text-on-surface text-sm">About CareConnect</span></div>
+        <span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Sign out -->
+  <button class="w-full h-12 border-2 border-primary-container text-primary-container font-semibold text-sm rounded-xl hover:bg-primary-container hover:text-white transition-all flex items-center justify-center gap-2 active:scale-95">
+    <span class="material-symbols-outlined text-[18px]">logout</span>Sign Out
+  </button>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════
+     BOTTOM NAV BAR
+══════════════════════════════════════════════════ -->
+<nav class="fixed bottom-0 left-0 w-full z-50 flex justify-around items-center h-16 bg-white border-t border-slate-200 shadow-[0_-2px_12px_rgba(15,23,42,0.08)]">
+  <button onclick="navigate('dashboard')" class="nav-item active flex flex-col items-center justify-center flex-1 h-full hover:bg-slate-50 transition-colors" id="nav-dashboard">
+    <span class="material-symbols-outlined nav-icon fill-icon">dashboard</span>
+    <span class="nav-label font-medium mt-0.5">Dashboard</span>
+  </button>
+  <button onclick="navigate('report')" class="nav-item flex flex-col items-center justify-center flex-1 h-full hover:bg-slate-50 transition-colors" id="nav-report">
+    <span class="material-symbols-outlined nav-icon">add_circle</span>
+    <span class="nav-label font-medium mt-0.5">Report</span>
+  </button>
+  <button onclick="navigate('map')" class="nav-item flex flex-col items-center justify-center flex-1 h-full hover:bg-slate-50 transition-colors" id="nav-map">
+    <span class="material-symbols-outlined nav-icon">map</span>
+    <span class="nav-label font-medium mt-0.5">Map</span>
+  </button>
+  <button onclick="navigate('profile')" class="nav-item flex flex-col items-center justify-center flex-1 h-full hover:bg-slate-50 transition-colors" id="nav-profile">
+    <span class="material-symbols-outlined nav-icon">person</span>
+    <span class="nav-label font-medium mt-0.5">Profile</span>
+  </button>
+</nav>
+
+<!-- FAB (dashboard + map screens) -->
+<button id="fab" onclick="navigate('report')" class="fixed bottom-20 right-5 w-14 h-14 bg-secondary text-white rounded-full shadow-xl flex items-center justify-center hover:scale-105 active:scale-90 transition-all z-40">
+  <span class="material-symbols-outlined fill-icon text-[28px]">add</span>
+</button>
+
+<!-- ═══════════════════════════════════════════════
+     TOAST NOTIFICATION
+══════════════════════════════════════════════════ -->
+<div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[100] bg-inverse-surface text-inverse-on-surface px-5 py-3 rounded-xl shadow-2xl text-sm font-semibold flex items-center gap-2 opacity-0 pointer-events-none -translate-y-2 transition-all duration-300 max-w-xs text-center">
+  <span class="material-symbols-outlined fill-icon text-secondary text-[18px]">check_circle</span>
+  <span id="toast-msg">Done!</span>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     JAVASCRIPT
+══════════════════════════════════════════════════ -->
+<script>
+  let currentScreen = 'dashboard';
+  let history = [];
+
+  const screenMap = {
+    'dashboard': { id: 'screen-dashboard', nav: 'nav-dashboard', title: 'CareConnect', fab: true, back: false },
+    'map':       { id: 'screen-map',       nav: 'nav-map',       title: 'Impact Map',  fab: false, back: false },
+    'problem':   { id: 'screen-problem',   nav: null,            title: 'Issue Details', fab: false, back: true },
+    'report':    { id: 'screen-report',    nav: 'nav-report',    title: 'Report Issue', fab: false, back: true },
+    'profile':   { id: 'screen-profile',   nav: 'nav-profile',   title: 'My Profile',  fab: false, back: false },
+  };
+
+  function navigate(screen) {
+    if (screen === currentScreen) return;
+    history.push(currentScreen);
+
+    // Hide all screens
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+
+    // Show target
+    const cfg = screenMap[screen];
+    document.getElementById(cfg.id).classList.add('active');
+
+    // Update nav
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    if (cfg.nav) document.getElementById(cfg.nav).classList.add('active');
+
+    // Update header
+    document.getElementById('header-title').textContent = cfg.title;
+    document.getElementById('back-btn').style.display = cfg.back ? 'flex' : 'none';
+    document.getElementById('header-menu-btn').style.display = cfg.back ? 'none' : 'flex';
+
+    // FAB visibility
+    document.getElementById('fab').style.display = cfg.fab ? 'flex' : 'none';
+
+    // Scroll to top
+    window.scrollTo(0, 0);
+
+    // Hide map card if leaving map
+    if (screen !== 'map') hideMapCard();
+
+    currentScreen = screen;
+  }
+
+  function goBack() {
+    if (history.length > 0) {
+      const prev = history.pop();
+      const temp = history; // save
+      navigate(prev);
+      history = temp; // restore (navigate pushes current)
+      history.pop(); // remove the pushed one
+    } else {
+      navigate('dashboard');
+    }
+  }
+
+  // Drawer
+  function toggleDrawer() {
+    const drawer = document.getElementById('drawer');
+    const overlay = document.getElementById('drawer-overlay');
+    const isOpen = drawer.style.transform !== 'translateX(0px)' && drawer.style.transform !== '';
+
+    if (!isOpen || drawer.style.transform === '') {
+      drawer.style.transform = 'translateX(0)';
+      overlay.classList.remove('hidden');
+    } else {
+      drawer.style.transform = 'translateX(-100%)';
+      overlay.classList.add('hidden');
+    }
+  }
+
+  // Map card
+  const mapCards = {
+    critical: {
+      badge: 'bg-error-container text-on-error-container',
+      badgeText: '⚡ Critical',
+      title: 'Main Street Water Main Leak',
+      desc: 'Flooding on 1200 block. Multiple households without water. Response team dispatched.',
+      border: 'border-error'
+    },
+    high: {
+      badge: 'bg-amber-100 text-amber-800',
+      badgeText: 'High Priority',
+      title: 'Damaged Street Lighting',
+      desc: 'Two streetlights out on Oak Ridge Ave. Safety risk for pedestrians at night.',
+      border: 'border-amber-500'
+    },
+    standard: {
+      badge: 'bg-secondary-container text-on-secondary-container',
+      badgeText: 'Standard',
+      title: 'Illegal Dumping in Sector 4',
+      desc: 'Trash has been accumulating near the park entrance. Sanitation team notified.',
+      border: 'border-secondary'
+    },
+    cluster: {
+      badge: 'bg-primary-fixed text-on-primary-fixed',
+      badgeText: '12 Reports',
+      title: 'Cluster: Downtown Sector',
+      desc: '12 active reports in this area including infrastructure, sanitation, and lighting issues.',
+      border: 'border-primary-container'
+    }
+  };
+
+  function showMapCard(type) {
+    const card = mapCards[type];
+    const el = document.getElementById('map-preview-card');
+    const badge = document.getElementById('map-card-badge');
+    const title = document.getElementById('map-card-title');
+    const desc = document.getElementById('map-card-desc');
+
+    badge.className = `px-2 py-0.5 ${card.badge} text-xs font-bold rounded uppercase tracking-wide`;
+    badge.textContent = card.badgeText;
+    title.textContent = card.title;
+    desc.textContent = card.desc;
+
+    el.classList.remove('hidden');
+  }
+
+  function hideMapCard() {
+    document.getElementById('map-preview-card').classList.add('hidden');
+  }
+
+  // Toast
+  let toastTimeout;
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-msg').textContent = msg;
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateX(-50%) translateY(0)';
+    toast.style.pointerEvents = 'auto';
+    clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(8px)';
+      toast.style.pointerEvents = 'none';
+    }, 3000);
+  }
+
+  // Report submit
+  function submitReport() {
+    showToast('Report #CC-NEW-01247 submitted successfully!');
+    setTimeout(() => navigate('dashboard'), 1200);
+  }
+
+  // Urgency selection highlight
+  function selectUrgency(el, level) {
+    document.querySelectorAll('.urgency-label').forEach(l => {
+      l.className = 'flex items-center gap-3 p-3 rounded-lg border border-outline-variant cursor-pointer hover:bg-surface-container transition-colors urgency-label';
+    });
+    if (level === 'Critical') {
+      el.className = 'flex items-center gap-3 p-3 rounded-lg border-2 border-error bg-error-container/20 cursor-pointer urgency-label';
+    } else if (level === 'High') {
+      el.className = 'flex items-center gap-3 p-3 rounded-lg border-2 border-amber-500 bg-amber-50 cursor-pointer urgency-label';
+    } else {
+      el.className = 'flex items-center gap-3 p-3 rounded-lg border-2 border-secondary bg-secondary-container/20 cursor-pointer urgency-label';
+    }
+  }
+
+  // Header shadow on scroll
+  window.addEventListener('scroll', () => {
+    const header = document.getElementById('app-header');
+    if (window.scrollY > 8) {
+      header.classList.add('scrolled-header');
+    } else {
+      header.classList.remove('scrolled-header');
+    }
+  });
+
+  // Init drawer position
+  document.getElementById('drawer').style.transform = 'translateX(-100%)';
+</script>
+</body>
+</html>
